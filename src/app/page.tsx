@@ -16,50 +16,45 @@ export default function Home() {
 
   const canFetch = () => {
     const now = Date.now();
-    if (now - cooldownRef.current < 500) return false; // 500ms cooldown
+    if (now - cooldownRef.current < 500) return false;
     cooldownRef.current = now;
     return true;
   };
 
-  const initialize = async () => {
-    try {
-      const newsData = await getNews(0);
-      console.log("News data fetched successfully:", newsData);
-    } catch (error) {
-      console.error("Error fetching news:", error);
-    }
-  };
+  const getNews = useCallback(
+    async (fetchOffset: number = 0): Promise<News[]> => {
+      if (isFetchingRef.current) return [];
+      isFetchingRef.current = true;
 
-  const getNews = async (offset: number = 0): Promise<News[]> => {
-    if (isFetchingRef.current) return []; // prevent duplicate calls
-    isFetchingRef.current = true;
+      const response = await fetchApi<News[]>({
+        method: "GET",
+        url: "/core/v1/news",
+        params: {
+          limit: 25,
+          offset: fetchOffset,
+        },
+      });
 
-    const response = await fetchApi<News[]>({
-      method: "GET",
-      url: "/core/v1/news",
-      params: {
-        limit: 25,
-        offset: offset,
-      },
-    });
-
-    if (response.success) {
-      if (news != null) {
-        setNews([...news, ...response.data]);
-      } else {
-        setNews(response.data);
+      if (response.success) {
+        setNews((prevNews) =>
+          prevNews ? [...prevNews, ...response.data] : response.data
+        );
+        setHasMore(response.data.length === 25);
+        isFetchingRef.current = false;
+        return response.data;
       }
-      setHasMore(response.data.length === 25);
-      isFetchingRef.current = false;
-      return response.data;
-    }
 
-    throw new Error(response.error_message);
-  };
+      isFetchingRef.current = false;
+      throw new Error(response.error_message);
+    },
+    []
+  );
 
   useEffect(() => {
-    initialize();
-  }, []);
+    getNews(0).catch((error) => {
+      console.error("Error fetching news:", error);
+    });
+  }, [getNews]);
 
   const lastArticleRef = useCallback(
     (node: HTMLDivElement) => {
@@ -81,7 +76,7 @@ export default function Home() {
 
       if (node) observerRef.current.observe(node);
     },
-    [offset, hasMore]
+    [offset, hasMore, getNews]
   );
 
   useEffect(() => {

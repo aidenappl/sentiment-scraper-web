@@ -1,8 +1,7 @@
-// lib/axios.ts or services/axios.ts
 import { ApiResponse } from "@/types";
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 
-const axios_api = axios.create({
+const axiosApi = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
   headers: {
     "Content-Type": "application/json",
@@ -11,19 +10,11 @@ const axios_api = axios.create({
   timeout: 10000,
 });
 
-const fetch = axios.create({
-  headers: {
-    "Content-Type": "application/json",
-  },
-  validateStatus: () => true,
-  timeout: 10000,
-});
-
-const fetchApi = async <T>(
+export const fetchApi = async <T>(
   config: AxiosRequestConfig
 ): Promise<ApiResponse<T>> => {
   try {
-    const response = await axios_api.request(config);
+    const response = await axiosApi.request(config);
 
     if (response.data && response.data.success) {
       return {
@@ -49,5 +40,3 @@ const fetchApi = async <T>(
     };
   }
 };
-
-export { fetchApi, fetch };

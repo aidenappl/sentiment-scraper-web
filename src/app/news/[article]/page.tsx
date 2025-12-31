@@ -1,46 +1,40 @@
 "use client";
 
 import { fetchApi } from "@/tools/axios.tools";
-import { ApiResponse, News } from "@/types";
+import { News } from "@/types";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const Article = () => {
   const [news, setNews] = useState<News | null>(null);
   const params = useParams<{ article: string }>();
 
-  const fetchArticle = async (
-    articleId: string
-  ): Promise<ApiResponse<News>> => {
-    const response = await fetchApi<News>({
-      method: "GET",
-      url: `/core/v1/news/${articleId}`,
-    });
-    return response;
-  };
+  const fetchArticle = useCallback(async () => {
+    if (!params.article) {
+      console.error("No article ID provided in the URL.");
+      return;
+    }
 
-  const initialize = async () => {
     try {
-      if (params.article) {
-        const articleId = params.article;
-        const data = await fetchArticle(articleId);
-        if (data.success) {
-          setNews(data.data);
-        } else {
-          console.error("Failed to fetch article:", data.error_message);
-        }
+      const response = await fetchApi<News>({
+        method: "GET",
+        url: `/core/v1/news/${params.article}`,
+      });
+
+      if (response.success) {
+        setNews(response.data);
       } else {
-        console.error("No article ID provided in the URL.");
+        console.error("Failed to fetch article:", response.error_message);
       }
     } catch (error) {
       console.error("Failed to fetch article:", error);
     }
-  };
+  }, [params.article]);
 
   useEffect(() => {
-    initialize();
-  }, []);
+    fetchArticle();
+  }, [fetchArticle]);
   return (
     <div className="min-h-[calc(100vh-100px)] p-4">
       {news ? (
